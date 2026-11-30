@@ -118,7 +118,165 @@ body,h1,h2,h3,#menu .dish-copy h3,.room h3{font-family:Dorba Sans,Arial,sans-ser
 #menu .menu-banners .menu-banner:hover{border-color:#f3d397;background-color:#326779}
 .menu-emblem{flex:0 0 43px;display:grid;place-items:center;width:43px;height:43px;border:1px solid #d9bd85;border-radius:50%;color:#f3d397;font-size:24px;line-height:1;background:#0d3345}
 @media(max-width:620px){#menu .menu-banners{gap:8px}#menu .menu-banners .menu-banner{min-height:61px;padding:8px 12px}.menu-emblem{width:37px;height:37px;flex-basis:37px}}
-#lunchCoverCaption{display:block;margin:-6px 0 14px;color:#516166}#lunchCoverCaption[hidden]{display:none}</style>
+#lunchCoverCaption{display:block;margin:-6px 0 14px;color:#516166}#lunchCoverCaption[hidden]{display:none}
+/* === Rooms & Booking (Turkestan Arch) + Night Contacts === */
+#rooms{
+  background-color:#f6ebd5;
+  background-image:
+    radial-gradient(circle at 12% 18%,rgba(225,188,125,.28),transparent 45%),
+    radial-gradient(circle at 88% 82%,rgba(21,83,105,.09),transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23c8a464' stroke-opacity='0.18' stroke-width='1'%3E%3Cpath d='M40 4 L76 40 L40 76 L4 40 Z'/%3E%3Ccircle cx='40' cy='40' r='14'/%3E%3Cpath d='M40 0 V14 M40 66 V80 M0 40 H14 M66 40 H80'/%3E%3C/g%3E%3C/svg%3E");
+  border-top:1px solid #e2d3b5;
+}
+.rooms-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:26px;flex-wrap:wrap}
+.section-eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--forest);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.section-eyebrow::before{content:"";width:22px;height:2px;background:var(--brand-gold)}
+.rooms-head h2{margin-bottom:0;color:var(--brand-navy)}
+.rooms-sub{margin:0;color:#4b6169;font-size:15px;max-width:38ch}
+#rooms .rooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+#rooms .room{
+  background:var(--cream);
+  border:1px solid #d9c8a5;
+  border-radius:140px 140px 18px 18px;
+  padding:14px 14px 20px;
+  box-shadow:0 14px 32px rgba(18,58,75,.08);
+  display:flex;flex-direction:column;justify-content:flex-start;gap:0;
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+}
+#rooms .room:hover{transform:translateY(-3px);box-shadow:0 20px 40px rgba(18,58,75,.13);border-color:#c6ad7c}
+.room-arch{
+  position:relative;height:195px;
+  border-radius:130px 130px 12px 12px;
+  overflow:hidden;border:2px solid rgba(225,188,125,.65);
+  margin-bottom:15px;background:#e5d6ba;
+}
+.room-arch img{width:100%;height:100%;object-fit:cover;object-position:center 45%;display:block;transition:transform .35s ease}
+#rooms .room:hover .room-arch img{transform:scale(1.03)}
+.room-cap{
+  position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+  background:rgba(18,58,75,.9);color:var(--lime);
+  font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;
+  border:1px solid rgba(225,188,125,.5);white-space:nowrap;
+}
+.room-body{padding:0 8px;display:flex;flex-direction:column;flex:1;justify-content:space-between;gap:14px}
+#rooms .room h3{font-size:20px;font-weight:700;color:var(--brand-navy);margin:0 0 4px}
+.room-desc{font-size:14px;color:#4b6169}
+#rooms .room .btn{width:100%;justify-content:center;border-radius:10px;transition:background-color .18s ease,transform .15s ease}
+#rooms .room .btn:hover,#booking .btn:hover{background:#104356}
+.amenities-bar{
+  margin-top:22px;background:rgba(255,250,240,.88);
+  border:1px solid #d9c8a5;border-radius:14px;
+  padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.amenity-pills{display:flex;gap:10px;flex-wrap:wrap}
+.amenity-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  background:#fff;border:1px solid #d9c8a5;
+  padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;color:var(--brand-navy);
+}
+.amenity-pill span{color:#b67c2e}
+.amenities-note{font-size:13px;color:#4b6169}
+
+#reserve{
+  display:block;
+  background:linear-gradient(180deg,#fbf4e4 0%,#f5e9d1 100%);
+  border-top:1px solid #d9c8a5;
+  border-bottom:1px solid #d9c8a5;
+}
+.booking-shell{
+  display:grid;grid-template-columns:.88fr 1.12fr;
+  border-radius:22px;overflow:hidden;
+  box-shadow:0 20px 46px rgba(18,58,75,.12);
+  border:1px solid #d7c39b;background:#fffdf8;
+}
+.booking-aside{
+  background:
+    radial-gradient(circle at 85% 15%,rgba(225,188,125,.22),transparent 55%),
+    linear-gradient(160deg,#123a4b 0%,#155369 100%);
+  color:var(--cream);padding:34px 32px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:22px;
+}
+.booking-aside .section-eyebrow{color:var(--lime)}
+.booking-aside h2{color:var(--cream);margin:0 0 10px}
+.booking-aside p{color:#d8e5e8;margin:0;font-size:15px}
+.booking-steps{display:grid;gap:10px;margin-top:18px}
+.booking-step{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(225,188,125,.28);
+  padding:10px 14px;border-radius:12px;font-size:13px;color:#f7eed9;
+}
+.booking-step b{
+  width:24px;height:24px;border-radius:50%;background:var(--lime);
+  color:var(--brand-navy);display:grid;place-items:center;font-size:12px;flex:none;
+}
+.booking-hours{font-size:13px;color:var(--lime);font-weight:700}
+#booking.booking-form{padding:32px 34px;background:#fffdf8}
+#booking .fields{gap:14px}
+#booking label{font-size:12px;font-weight:700;color:var(--forest);text-transform:uppercase;letter-spacing:.04em;gap:6px}
+#booking input,#booking select{
+  min-height:44px;border-radius:10px;border:1px solid #cbb996;
+  background:#fbf7ee;color:var(--ink);font-size:15px;font-weight:400;text-transform:none;letter-spacing:0;
+  transition:border-color .15s ease,background-color .15s ease;
+}
+#booking input::placeholder{color:#6f7f84}
+#booking input:focus,#booking select:focus{background:#fff;border-color:var(--forest)}
+#booking label.full-field{grid-column:1/-1}
+.booking-footer{margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.booking-footer small{font-size:12px;color:#4b6169}
+
+#contacts{
+  background:linear-gradient(180deg,#144356 0%,#0f3241 100%);
+  color:var(--cream);
+  border-bottom:1px solid rgba(225,188,125,.2);
+}
+.night-card{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(225,188,125,.35);
+  border-radius:22px;padding:34px 36px;
+  display:grid;grid-template-columns:1.32fr .68fr;gap:26px;align-items:center;
+}
+.night-card>*,.booking-shell>*,#rooms .rooms>*,.lunch-layout>*{min-width:0}
+.night-card h2{color:#fff;margin:0 0 10px}
+.night-meta{font-size:16px;color:#dce8eb;margin:0 0 6px}
+.night-hours{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(243,211,151,.14);border:1px solid rgba(243,211,151,.4);
+  color:var(--lime);padding:6px 14px;border-radius:999px;font-size:14px;font-weight:700;margin:8px 0 18px;
+}
+#contacts .buttons{margin:0 0 16px;gap:8px}
+#contacts .buttons .btn{padding:11px 15px;transition:background-color .18s ease,border-color .18s ease,transform .15s ease}
+#contacts .btn.light:hover{background:#f7dea9}
+#contacts .btn.outline{border-color:rgba(255,255,255,.35);color:#fff}
+#contacts .btn.outline:hover{background:rgba(255,255,255,.09);border-color:rgba(243,211,151,.7)}
+.night-review{display:inline-block;font-size:14px;color:var(--lime);text-underline-offset:4px}
+.map-stub{
+  background:radial-gradient(circle at 50% 45%,rgba(243,211,151,.25),transparent 55%),#0c2733;
+  border:1px solid rgba(225,188,125,.35);border-radius:16px;
+  padding:26px 20px;text-align:center;text-decoration:none;color:inherit;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  transition:border-color .2s ease,transform .2s ease;
+}
+.map-stub:hover{border-color:var(--lime);transform:translateY(-2px)}
+.map-pin{
+  width:46px;height:46px;border-radius:50%;background:var(--lime);
+  color:var(--brand-navy);display:grid;place-items:center;font-size:20px;font-weight:700;
+  box-shadow:0 0 0 8px rgba(243,211,151,.18);
+}
+.map-stub strong{font-size:16px;color:#fff}
+.map-stub span{font-size:13px;color:#bfd1d6}
+#contacts :focus-visible{outline-color:var(--lime)}
+@media(max-width:900px){
+  #rooms .rooms{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .booking-shell,.night-card{grid-template-columns:1fr}
+}
+@media(max-width:620px){
+  #rooms .rooms{grid-template-columns:1fr}
+  .room-arch{height:180px}
+  .booking-aside,#booking.booking-form{padding:24px 20px}
+  #booking .fields{grid-template-columns:1fr}
+  .night-card{padding:24px 20px;gap:20px}
+  #contacts .buttons .btn{flex:1 1 auto;justify-content:center}
+}</style>
 </head>
 <body>
 <a class="skip" href="#menu">Мәзірге өту</a>
@@ -132,9 +290,9 @@ body,h1,h2,h3,#menu .dish-copy h3,.room h3{font-family:Dorba Sans,Arial,sans-ser
   <a class="menu-banner banquet-banner" href="#reserve" data-booking="Банкет залы" data-event="Банкет"><span class="menu-emblem" aria-hidden="true">✦</span><span>Банкет мәзірін сұрау</span></a>
 </div>
 <div class="menu-tools"><input id="search" class="search" type="search" placeholder="Тағам атауын іздеу" aria-label="Тағам атауын іздеу"><select id="mobileCategory" aria-label="Мәзір санатын таңдау"><option value="">Санатты таңдаңыз</option></select></div><p id="count" aria-live="polite"></p><div id="categoryTiles" aria-label="Мәзір санаттары"></div><div id="dishes"></div></section>
-<section id="lunch" class="section lunch-section"><div class="lunch-layout"><div><h2>Бизнес-ланч</h2><p class="lunch-meta">Дүйсенбі–жұма · 12:00–17:00</p><strong class="lunch-price">2 090 ₸</strong><p id="lunchSelected" aria-live="polite">Күнді таңдап, ланч құрамын көріңіз.</p><img loading="lazy" id="dayPhoto" src="lunch-dorba-cover.webp" width="1080" height="810" alt="Dorba логотипі бар бизнес-ланч мұқабасы"><small id="lunchCoverCaption">Бизнес-ланчтың көркем мұқабасы</small><a class="btn" href="https://wa.me/77020204040?text=Сәлеметсіз%20бе!%20Бүгінгі%20бизнес-ланчты%20нақтылап%20жібересіз%20бе%3F" target="_blank" rel="noopener">Ланч туралы сұрау</a></div><ul class="lunch-week" aria-label="Апталық бизнес-ланч мәзірі"><li><button type="button" aria-pressed="false" aria-controls="dayPhoto"><strong>Дүйсенбі</strong><span>Цезарь салаты, тауық кеспесі, манты (5 дана), нан, шай</span></button></li><li><button type="button" aria-pressed="false" aria-controls="dayPhoto"><strong>Сейсенбі</strong><span>Балғын салаты, тартылған ет қосылған сорпа, әсіп, нан, шай</span></button></li><li><button type="button" aria-pressed="false" aria-controls="dayPhoto"><strong>Сәрсенбі</strong><span>Көкөніс салаты, сиыр етінен сорпа, долма, нан, шай</span></button></li><li><button type="button" aria-pressed="false" aria-controls="dayPhoto"><strong>Бейсенбі</strong><span>Ачучук салаты, украин борщы, палау, нан, шай</span></button></li><li><button type="button" aria-pressed="false" aria-controls="dayPhoto"><strong>Жұма</strong><span>Оливье салаты, солянка сорпасы, бұқтырылған ет, нан, шай</span></button></li></ul></div></section><section class="section soft" id="rooms"><h2>Орын таңдаңыз</h2><div class="rooms"><div class="room"><h3>Мейрамхана</h3><div>Отбасылық ас және достармен кездесу.</div><button type="button" class="btn" data-room="Мейрамхана" data-event="Күнделікті отырыс">Үстел брондау</button></div><div class="room"><h3>VIP-зал және кабинка</h3><div>Жеке отырыс үшін қолжетімді орынды сұраңыз.</div><button type="button" class="btn" data-room="VIP-зал / кабинка" data-event="Жеке отырыс">Орын сұрау</button></div><div class="room"><h3>Банкет залы</h3><div>150 адамға дейінгі отырыстарға арналған.</div><button type="button" class="btn" data-room="Банкет залы" data-event="Банкет">Күнді сұрау</button></div></div><p>Жазғы веранда және балалар бөлмесі бар.</p></section>
-<section class="section booking" id="reserve"><div><h2>Үстел брондау</h2><p>Күнді, уақытты және қонақ санын көрсетіңіз. Хабарлама Dorba-ның WhatsApp чатында ашылады. Броньды әкімші растайды.</p></div><form id="booking"><div class="fields"><label>Атыңыз<input id="bookingName" autocomplete="name" maxlength="80" required></label><label>Байланыс нөмірі<input id="bookingPhone" type="tel" autocomplete="tel" minlength="7" maxlength="24" required></label><label>Іс-шара түрі<select id="eventType"><option>Күнделікті отырыс</option><option>Жеке отырыс</option><option>Туған күн</option><option>Құдалық</option><option>Банкет</option><option>Басқа іс-шара</option></select></label><label>Орын<select id="room"><option>Мейрамхана</option><option>VIP-зал / кабинка</option><option>Банкет залы</option><option>Жазғы веранда</option></select></label><label>Қонақ саны<input id="guests" type="number" min="1" max="150" value="2" required></label><label>Күні<input type="date" id="date" required></label><label>Уақыты<input type="time" id="time" value="19:00" required></label></div><div class="buttons"><button class="btn">Хабарламаны көру</button></div></form></section>
-<section class="section soft" id="contacts"><h2>Dorba-ға келіңіз</h2><p>Түркістан, Тәуелсіздіктің 10 жылдығы көшесі, 121. </p><p>Күн сайын <strong>11:00–02:00</strong>.</p><div class="buttons"><a class="btn" href="https://2gis.kz/turkestan/firm/70000001059989311" target="_blank" rel="noopener">Қалай баруға болады?</a><a class="btn outline" href="tel:+77020204040">+7 702 020 40 40</a><a class="btn outline" href="https://wa.me/77020204040" target="_blank" rel="noopener">WhatsApp</a><a class="btn outline" href="https://www.instagram.com/dorba_turkestan/" target="_blank" rel="noopener">Instagram</a></div><a href="https://2gis.kz/turkestan/firm/70000001059989311/tab/reviews" target="_blank" rel="noopener">Пікір оқу немесе қалдыру</a></section></main>
+<section id="lunch" class="section lunch-section"><div class="lunch-layout"><div><h2>Бизнес-ланч</h2><p class="lunch-meta">Дүйсенбі–жұма · 12:00–17:00</p><strong class="lunch-price">2 090 ₸</strong><p id="lunchSelected" aria-live="polite">Күнді таңдап, ланч құрамын көріңіз.</p><img loading="lazy" id="dayPhoto" src="lunch-dorba-cover.webp" width="1080" height="810" alt="Dorba логотипі бар бизнес-ланч мұқабасы"><small id="lunchCoverCaption">Бизнес-ланчтың көркем мұқабасы</small><a class="btn" href="https://wa.me/77020204040?text=Сәлеметсіз%20бе!%20Бүгінгі%20бизнес-ланчты%20нақтылап%20жібересіз%20бе%3F" target="_blank" rel="noopener">Ланч туралы сұрау</a></div><ul class="lunch-week" aria-label="Апталық бизнес-ланч мәзірі"><li><button type="button" aria-pressed="false" aria-controls="dayPhoto"><strong>Дүйсенбі</strong><span>Цезарь салаты, тауық кеспесі, манты (5 дана), нан, шай</span></button></li><li><button type="button" aria-pressed="false" aria-controls="dayPhoto"><strong>Сейсенбі</strong><span>Балғын салаты, тартылған ет қосылған сорпа, әсіп, нан, шай</span></button></li><li><button type="button" aria-pressed="false" aria-controls="dayPhoto"><strong>Сәрсенбі</strong><span>Көкөніс салаты, сиыр етінен сорпа, долма, нан, шай</span></button></li><li><button type="button" aria-pressed="false" aria-controls="dayPhoto"><strong>Бейсенбі</strong><span>Ачучук салаты, украин борщы, палау, нан, шай</span></button></li><li><button type="button" aria-pressed="false" aria-controls="dayPhoto"><strong>Жұма</strong><span>Оливье салаты, солянка сорпасы, бұқтырылған ет, нан, шай</span></button></li></ul></div></section><section class="section" id="rooms"><div class="rooms-head"><div><div class="section-eyebrow">Мейрамхана кеңістігі</div><h2>Орын таңдаңыз</h2></div><p class="rooms-sub">Отбасылық дастарқаннан бастап 150 қонаққа дейінгі үлкен той-жиындарға арналған залдар.</p></div><div class="rooms"><div class="room"><div class="room-arch"><img src="gallery-12.webp" loading="lazy" alt="Dorba негізгі залы"><span class="room-cap">2–8 қонақ · Басты зал</span></div><div class="room-body"><div><h3>Мейрамхана</h3><div class="room-desc">Отбасылық ас және достармен кездесу.</div></div><button type="button" class="btn" data-room="Мейрамхана" data-event="Күнделікті отырыс">Үстел брондау</button></div></div><div class="room"><div class="room-arch"><img src="gallery-dorba-sign.webp" loading="lazy" alt="VIP-зал және кабинка"><span class="room-cap">8–20 қонақ · Жеке тыныштық</span></div><div class="room-body"><div><h3>VIP-зал және кабинка</h3><div class="room-desc">Жеке отырыс үшін қолжетімді орынды сұраңыз.</div></div><button type="button" class="btn" data-room="VIP-зал / кабинка" data-event="Жеке отырыс">Орын сұрау</button></div></div><div class="room"><div class="room-arch"><img src="gallery-dorba-interior.webp" loading="lazy" alt="Dorba банкет залы"><span class="room-cap">150 адамға дейін</span></div><div class="room-body"><div><h3>Банкет залы</h3><div class="room-desc">150 адамға дейінгі отырыстарға арналған.</div></div><button type="button" class="btn" data-room="Банкет залы" data-event="Банкет">Күнді сұрау</button></div></div></div><div class="amenities-bar"><div class="amenity-pills"><span class="amenity-pill"><span>✦</span> Жазғы веранда бар</span><span class="amenity-pill"><span>✦</span> Балалар бөлмесі бар</span></div><span class="amenities-note">Қонақтар жайлылығы үшін қосымша аймақтар</span></div></section>
+<section class="section" id="reserve"><div class="booking-shell"><div class="booking-aside"><div><div class="section-eyebrow">Жылдам бронь</div><h2>Үстел брондау</h2><p>Күнді, уақытты және қонақ санын көрсетіңіз. Хабарлама Dorba-ның WhatsApp чатында ашылады. Броньды әкімші растайды.</p><div class="booking-steps"><div class="booking-step"><b>1</b><span>Зал мен уақытты таңдаңыз</span></div><div class="booking-step"><b>2</b><span>Дайын мәтінді WhatsApp-та ашыңыз</span></div><div class="booking-step"><b>3</b><span>Әкімші орынды жылдам растайды</span></div></div></div><div class="booking-hours">• Күн сайын 11:00–02:00 аралығында қабылдаймыз</div></div><form id="booking" class="booking-form"><div class="fields"><label>Атыңыз<input id="bookingName" autocomplete="name" maxlength="80" placeholder="Айгүл / Нұрлан" required></label><label>Байланыс нөмірі<input id="bookingPhone" type="tel" autocomplete="tel" minlength="7" maxlength="24" placeholder="+7 7XX XXX XX XX" required></label><label>Іс-шара түрі<select id="eventType"><option>Күнделікті отырыс</option><option>Жеке отырыс</option><option>Туған күн</option><option>Құдалық</option><option>Банкет</option><option>Басқа іс-шара</option></select></label><label>Орын<select id="room"><option>Мейрамхана</option><option>VIP-зал / кабинка</option><option>Банкет залы</option><option>Жазғы веранда</option></select></label><label>Қонақ саны<input id="guests" type="number" min="1" max="150" value="2" required></label><label>Күні<input type="date" id="date" required></label><label class="full-field">Уақыты<input type="time" id="time" value="19:00" required></label></div><div class="booking-footer"><button class="btn">Хабарламаны көру →</button><small>WhatsApp-қа дайын мәтін жіберіледі</small></div></form></div></section>
+<section class="section" id="contacts"><div class="night-card"><div><h2>Dorba-ға келіңіз</h2><p class="night-meta">Түркістан, Тәуелсіздіктің 10 жылдығы көшесі, 121.</p><div class="night-hours"><span aria-hidden="true">●</span> Күн сайын 11:00–02:00</div><div class="buttons"><a class="btn light" href="https://2gis.kz/turkestan/firm/70000001059989311" target="_blank" rel="noopener">Қалай баруға болады?</a><a class="btn outline" href="tel:+77020204040">+7 702 020 40 40</a><a class="btn outline" href="https://wa.me/77020204040" target="_blank" rel="noopener">WhatsApp</a><a class="btn outline" href="https://www.instagram.com/dorba_turkestan/" target="_blank" rel="noopener">Instagram</a></div><a class="night-review" href="https://2gis.kz/turkestan/firm/70000001059989311/tab/reviews" target="_blank" rel="noopener">Пікір оқу немесе қалдыру →</a></div><a class="map-stub" href="https://2gis.kz/turkestan/firm/70000001059989311" target="_blank" rel="noopener"><span class="map-pin" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span><strong>2GIS бағытын ашу</strong><span>Тәуелсіздіктің 10 жылдығы, 121 · Түркістан</span></a></div></section></main>
 <footer class="brand-footer"><img src="dorba-logo.png" width="55" height="55" alt="Dorba"><span>Түркістан · Отбасылық мейрамхана</span></footer>
 <button id="basket" class="btn" hidden></button><dialog id="cartDialog"><div class="cart-heading"><h2>Тапсырысым</h2><button type="button" id="clearCart" class="btn outline">Себетті тазалау</button></div><div class="cart-scroll"><div id="cartLines"></div><form id="checkout"><label>Тапсырысты қалай аласыз?<select id="fulfillment"><option>Залда</option><option>Алып кету</option><option>Жеткізу</option></select></label><label><span id="fulfillmentLabel">Үстел нөмірі</span><input id="fulfillmentDetail" maxlength="160" required></label><label>Қосымша тілек<input id="orderNote" maxlength="300"></label></form></div><div class="cart-footer"><strong id="sum"></strong><small id="deliveryNotice" hidden>Жеткізу құнын әкімші нақтылайды.</small><div class="buttons"><button class="btn" id="whatsOrder" form="checkout">WhatsApp-та жіберу</button><form method="dialog"><button class="btn outline">Мәзірге оралу</button></form></div></div></dialog><dialog id="preview"><h2>Хабарлама</h2><p id="request"></p><div class="buttons"><a id="send" class="btn" target="_blank" rel="noopener">WhatsApp-та ашу</a><form method="dialog"><button class="btn outline">Өзгерту</button></form></div></dialog>
 <script src="menu-settings.js"></script><script src="menu.js"></script><script src="site.js"></script>
