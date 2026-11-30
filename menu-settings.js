@@ -1,0 +1,1 @@
+const publishedSettings = { dishes: {}, lunch: [] };
