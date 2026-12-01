@@ -235,10 +235,16 @@ function updateCart() {
     '',
     'Тапсырысты қабылдайсыз ба?'
   ].join('\n');
-  get('checkout').dataset.url = 'https://wa.me/77020204040?text=' + encodeURIComponent(message);
+  const url = 'https://wa.me/77020204040?text=' + encodeURIComponent(message);
+  get('checkout').dataset.url = url;
+  get('whatsOrder').href = url;
   if (!rows.length && get('cartDialog').open) get('cartDialog').close();
 }
-get('basket').onclick=()=>get('cartDialog').showModal();
+get('basket').onclick=()=>{
+  get('cartError').hidden = true;
+  updateCart();
+  get('cartDialog').showModal();
+};
 get('clearCart').onclick = () => {
   if (!cart.size || !window.confirm('Себеттегі барлық тағамды алып тастайсыз ба?')) return;
   cart.clear();
@@ -251,25 +257,59 @@ get('clearCart').onclick = () => {
 };
 
 const fulfillmentFields = {
-  'Залда': ['Үстел нөмірі','text'],
-  'Алып кету': ['Қалаған уақыт','time'],
-  'Жеткізу': ['Жеткізу мекенжайы','text']
+  'Залда': ['Үстел нөмірі', 'text', 'Мысалы: 5-үстел'],
+  'Алып кету': ['Қалаған уақыт', 'time', ''],
+  'Жеткізу': ['Жеткізу мекенжайы', 'text', 'Көше, үй және пәтер нөмірі']
 };
 function updateFulfillment() {
   const mode = get('fulfillment').value;
-  const [label,type] = fulfillmentFields[mode];
+  const [label, type, placeholder] = fulfillmentFields[mode];
+  const detail = get('fulfillmentDetail');
   get('fulfillmentLabel').textContent = label;
-  get('fulfillmentDetail').type = type;
-  get('fulfillmentDetail').value = '';
+  detail.type = type;
+  detail.placeholder = placeholder;
+  detail.value = '';
   get('deliveryNotice').hidden = mode !== 'Жеткізу';
+  get('cartError').hidden = true;
+  updateCart();
+}
+function validateCartCheckout() {
+  const detail = get('fulfillmentDetail');
+  const value = detail.value.trim();
+  if (!cart.size) return false;
+  if (!value) {
+    const mode = get('fulfillment').value;
+    const err = get('cartError');
+    err.textContent = mode === 'Залда'
+      ? 'Алдымен үстел нөмірін жазыңыз.'
+      : mode === 'Алып кету'
+        ? 'Алдымен алып кету уақытын таңдаңыз.'
+        : 'Алдымен жеткізу мекенжайын жазыңыз.';
+    err.hidden = false;
+    detail.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    detail.focus({ preventScroll: true });
+    return false;
+  }
+  get('cartError').hidden = true;
+  updateCart();
+  return true;
 }
 get('fulfillment').onchange = updateFulfillment;
+get('fulfillmentDetail').addEventListener('input', () => {
+  if (get('fulfillmentDetail').value.trim()) get('cartError').hidden = true;
+  updateCart();
+});
+get('orderNote').addEventListener('input', updateCart);
 updateFulfillment();
+get('whatsOrder').onclick = event => {
+  if (!validateCartCheckout()) event.preventDefault();
+};
 get('checkout').onsubmit = event => {
   event.preventDefault();
-  if (!cart.size || !get('fulfillmentDetail').value.trim()) return;
-  updateCart();
-  window.open(get('checkout').dataset.url, '_blank', 'noopener');
+  if (!validateCartCheckout()) return;
+  const url = get('checkout').dataset.url;
+  const win = window.open(url, '_blank', 'noopener');
+  if (!win) window.location.href = url;
 };
 updateCart();
 function selectBooking(trigger) {
@@ -290,15 +330,23 @@ for (const button of document.querySelectorAll('[data-room]')) {
     get('guests').focus({ preventScroll: true });
   });
 }
+const kkMonths = ['қаңтар','ақпан','наурыз','сәуір','мамыр','маусым','шілде','тамыз','қыркүйек','қазан','қараша','желтоқсан'];
+function formatBookingDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return (y && m >= 1 && m <= 12 && d) ? `${d} ${kkMonths[m - 1]} ${y} ж.` : iso;
+}
 get('booking').addEventListener('submit', event => {
   event.preventDefault();
-  const date = new Intl.DateTimeFormat('kk-KZ', { dateStyle: 'long' })
-    .format(new Date(get('date').value + 'T12:00'));
+  const name = get('bookingName').value.trim();
+  const phone = get('bookingPhone').value.trim();
+  if (!name) { get('bookingName').focus(); return; }
+  if (!phone) { get('bookingPhone').focus(); return; }
+  const date = formatBookingDate(get('date').value);
   const message = [
     'Сәлеметсіз бе! Dorba-дан орын сұрағым келеді.',
     'Орын: ' + get('room').value,
-    'Аты: ' + get('bookingName').value.trim(),
-    'Байланыс: ' + get('bookingPhone').value.trim(),
+    'Аты: ' + name,
+    'Байланыс: ' + phone,
     'Іс-шара: ' + get('eventType').value,
     'Күні: ' + date + ', ' + get('time').value,
     'Қонақ саны: ' + get('guests').value,
@@ -310,6 +358,11 @@ get('booking').addEventListener('submit', event => {
   get('send').href = 'https://wa.me/77020204040?text=' + encodeURIComponent(message);
   get('preview').showModal();
 });
+for (const dlg of [get('cartDialog'), get('preview')]) {
+  dlg.addEventListener('click', event => {
+    if (event.target === dlg) dlg.close();
+  });
+}
 
 const lunchDays = [...document.querySelectorAll('.lunch-week button')];
 lunchDays.forEach((button,index) => {
