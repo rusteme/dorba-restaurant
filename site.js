@@ -235,7 +235,7 @@ function updateCart() {
     '',
     'Тапсырысты қабылдайсыз ба?'
   ].join('\n');
-  get('checkout').dataset.url = 'https://wa.me/77020204040?text=' + encodeURIComponent(message);
+  get('orderText').value = message;
   if (!rows.length && get('cartDialog').open) get('cartDialog').close();
 }
 get('basket').onclick = () => {
@@ -269,11 +269,19 @@ function updateFulfillment() {
 get('fulfillment').onchange = updateFulfillment;
 updateFulfillment();
 get('checkout').onsubmit = event => {
-  event.preventDefault();
-  if (!cart.size || !get('fulfillmentDetail').value.trim()) return;
+  const detail = get('fulfillmentDetail');
+  if (!cart.size || !detail.value.trim()) {
+    event.preventDefault();
+    const error = get('cartError');
+    error.textContent = cart.size ? get('fulfillmentLabel').textContent + ' өрісін толтырыңыз.' : 'Себетке тағам қосыңыз.';
+    error.hidden = false;
+    if (cart.size) detail.focus();
+    return;
+  }
+  get('cartError').hidden = true;
   updateCart();
-  window.open(get('checkout').dataset.url, '_blank', 'noopener');
 };
+get('checkout').addEventListener('input', () => { get('cartError').hidden = true; });
 updateCart();
 function selectBooking(trigger) {
   get('room').value = trigger.dataset.booking || trigger.dataset.room;
