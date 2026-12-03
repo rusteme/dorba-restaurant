@@ -1,8 +1,19 @@
-const servings = publishedSettings.dishes || {};
-const lunchOverrides = publishedSettings.lunch || [];
+const servings = { ...publishedSettings.dishes };
+const lunchOverrides = [...(publishedSettings.lunch || [])];
+const lunchNames = (menu['Бизнес-ланч'] || []).map(([name]) => name);
+for (const [name, update] of Object.entries(globalThis.siteAdminOverrides || {})) {
+  const price = update.prices?.[0];
+  servings[name] = { ...servings[name], ...update,
+    ...(Number.isInteger(price) ? { price } : {}) };
+  const day = lunchNames.indexOf(name);
+  if (day !== -1) lunchOverrides[day] = { ...lunchOverrides[day],
+    ...(Number.isInteger(price) ? { price } : {}),
+    ...(typeof update.description === 'string' ? { description: update.description } : {}) };
+}
+
 for (const [category, rows] of Object.entries(menu)) {
   menu[category] = rows.filter(([name]) => servings[name]?.available !== false).map(([name, price]) => {
-    const lunchPrice = category === 'Бизнес-ланч' ? lunchOverrides[rows.findIndex(row => row[0] === name)]?.price : undefined;
+    const lunchPrice = category === 'Бизнес-ланч' ? lunchOverrides[lunchNames.indexOf(name)]?.price : undefined;
     return [name, lunchPrice ?? servings[name]?.price ?? price];
   });
   if (!menu[category].length) delete menu[category];
