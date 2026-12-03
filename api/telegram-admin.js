@@ -61,6 +61,27 @@ async function requestJson(url, options) {
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
+  if (equalSecret(req.headers['x-dorba-setup-secret'], process.env.DORBA_WEBHOOK_SETUP_SECRET)) {
+    const token = process.env.DORBA_BOT_TOKEN;
+    const webhookSecret = process.env.DORBA_WEBHOOK_SECRET;
+    if (!token || !webhookSecret) return res.status(503).end();
+    const api = 'https://api.telegram.org/bot' + token;
+    try {
+      const identity = await requestJson(api + '/getMe');
+      if (identity.result?.username?.toLowerCase() !== 'dorbaadminbot') {
+        return res.status(422).json({ ok: false, reason: 'unexpected_bot' });
+      }
+      const url = 'https://dorba-restaurant.vercel.app/api/telegram-admin';
+      await requestJson(api + '/setWebhook', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, secret_token: webhookSecret, allowed_updates: ['message'] })
+      });
+      const status = await requestJson(api + '/getWebhookInfo');
+      return res.status(200).json({ ok: status.result?.url === url, bot: identity.result.username });
+    } catch (error) {
+      return res.status(502).json({ ok: false, upstreamStatus: error.status || 0 });
+    }
+  }
   const secret = req.headers['x-telegram-bot-api-secret-token'];
   const key = Object.keys(sites).find(name => equalSecret(secret, process.env[name.toUpperCase() + '_WEBHOOK_SECRET']));
   if (!key) return res.status(401).end();
