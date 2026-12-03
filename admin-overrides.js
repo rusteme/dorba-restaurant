@@ -1,1 +1,7 @@
-globalThis.siteAdminOverrides = {};
+globalThis.siteAdminOverrides = {
+  "Бесбармақ": {
+    "prices": [
+      3100
+    ]
+  }
+};
