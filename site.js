@@ -1,8 +1,18 @@
+const site = globalThis.siteAdminOverrides?.$site || {};
+const categoryInfo = site.categories || {};
+const rules = globalThis.dorbaRules;
+const whatsapp = site.whatsapp || "77020204040";
+const displayName = name => servings[name]?.name || name;
+const groupName = name => categoryInfo[name]?.name || name;
+for (const [category, info] of Object.entries(categoryInfo)) {
+  if (info.custom && !Object.hasOwn(menu, category)) menu[category] = [];
+}
 const servings = { ...publishedSettings.dishes };
 const lunchOverrides = [...(publishedSettings.lunch || [])];
 const originalCategories = Object.keys(menu);
 const lunchNames = (menu['Бизнес-ланч'] || []).map(([name]) => name);
 for (const [name, update] of Object.entries(globalThis.siteAdminOverrides || {})) {
+  if (name === "$site") continue;
   const price = update.prices?.[0];
   const source = originalCategories.find(category => menu[category].some(([dish]) => dish === name));
   const destination = update.category;
@@ -24,14 +34,16 @@ for (const [name, update] of Object.entries(globalThis.siteAdminOverrides || {})
 }
 
 for (const [category, rows] of Object.entries(menu)) {
-  menu[category] = rows.filter(([name]) => servings[name]?.available !== false).map(([name, price]) => {
+  if (categoryInfo[category]?.available === false) { delete menu[category]; continue; }
+  menu[category] = rows.filter(([name]) => !rules.sold(servings[name])).sort(([a],[b]) => Number(Boolean(servings[b]?.featured)) - Number(Boolean(servings[a]?.featured)) || (servings[a]?.order ?? Infinity) - (servings[b]?.order ?? Infinity)).map(([name, price]) => {
     const lunchPrice = category === 'Бизнес-ланч' ? lunchOverrides[lunchNames.indexOf(name)]?.price : undefined;
     return [name, lunchPrice ?? servings[name]?.price ?? price];
   });
   if (!menu[category].length) delete menu[category];
 }
 const get = id => document.getElementById(id);
-const categories = Object.keys(menu);
+const categoryEntries = Object.entries(menu).sort(([a],[b]) => (categoryInfo[a]?.order ?? Infinity) - (categoryInfo[b]?.order ?? Infinity));
+const categories = categoryEntries.map(([name]) => name);
 const formatPrice = new Intl.NumberFormat('kk-KZ');
 let activeCategory = 'Барлығы';
 let expanded = false;
@@ -125,7 +137,7 @@ function controls(name) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = delta === 1 ? '+' : '−';
-    button.setAttribute('aria-label', name + (delta === 1 ? ' қосу' : ' азайту'));
+    button.setAttribute('aria-label', displayName(name) + (delta === 1 ? ' қосу' : ' азайту'));
     button.disabled = delta === 1 && qty >= 99;
     button.onclick = () => {
       const next = qty + delta;
@@ -144,15 +156,15 @@ categoryPicker.onchange = () => {
   activeGroup = categoryPicker.value;
   get('search').value = '';
   renderMenu();
-  get('dishes').querySelector('h3')?.scrollIntoView({block:'start'});
+  get('dishes').querySelector('h3')?.scrollIntoView?.({block:'start'});
 };
-for (const [category, rows] of Object.entries(menu)) {
+for (const [category, rows] of categoryEntries) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'category-tile';
   button.dataset.group = category;
   button.setAttribute('aria-controls','dishes');
-  categoryPicker.add(new Option(category, category));
+  categoryPicker.add(new Option(groupName(category), category));
   const cover = photos.get(rows[0][0]);
   if (cover) {
     const img = document.createElement('img');
@@ -162,12 +174,12 @@ for (const [category, rows] of Object.entries(menu)) {
     button.append(img);
   }
   const label = document.createElement('span');
-  label.textContent = category;
+  label.textContent = groupName(category);
   button.append(label);
   button.onclick = () => {
     activeGroup = activeGroup === category ? '' : category;
     renderMenu();
-    if (activeGroup) get('dishes').querySelector('h3')?.scrollIntoView({block:'start'});
+    if (activeGroup) get('dishes').querySelector('h3')?.scrollIntoView?.({block:'start'});
   };
   get('categoryTiles').append(button);
 }
@@ -183,10 +195,10 @@ function renderMenu() {
     button.setAttribute('aria-expanded', button.dataset.group === activeGroup && !query);
   }
   let found = 0;
-  const groups = Object.entries(menu);
+  const groups = categoryEntries;
   for (const [category, rows] of groups) {
     if (!query && category !== activeGroup) continue;
-    const items = rows.filter(([name]) => (name+' '+category).toLocaleLowerCase('kk').includes(query));
+    const items = rows.filter(([name]) => (displayName(name)+' '+groupName(category)).toLocaleLowerCase('kk').includes(query));
     if (!items.length) continue;
     found += items.length;
     const section = document.createElement('section');
@@ -194,21 +206,21 @@ function renderMenu() {
     if (category === 'Сусындар') section.classList.add('drink-group');
 
     const title = document.createElement('h3');
-    title.textContent = category;
+    title.textContent = groupName(category);
     const grid = document.createElement('div'); grid.className = 'dishes';
     for (const [name,price] of items) {
       const card = document.createElement('article'); card.className = 'dish';
       if (photos.has(name)) {
-        const img = document.createElement('img');img.src=photos.get(name);img.alt=name;img.loading='lazy';card.append(img);
+        const img = document.createElement('img');img.src=photos.get(name);img.alt=displayName(name);img.loading='lazy';card.append(img);
       }
       const copy = document.createElement('div');copy.className='dish-copy';
-      const heading = document.createElement('h3');heading.textContent=name;
+      const heading = document.createElement('h3');heading.textContent=displayName(name);
       const line = document.createElement('div');line.className='order-row';
       const cost = document.createElement('strong');cost.textContent=money(price);
       line.append(cost,controls(name));
       copy.append(heading);
       const info = servings[name];
-      const details = [info?.description, info?.portion, info?.ingredients, info?.heat].filter(Boolean).join(' · ');
+      const details = [info?.featured && 'Ұсынамыз', info?.description, info?.portion, info?.ingredients, info?.allergens && 'Аллергендер: ' + info.allergens, info?.heat].filter(Boolean).join(' · ');
       if (details) {
         const meta = document.createElement('small');
         meta.className = 'food-meta';
@@ -228,7 +240,7 @@ function renderMenu() {
         renderMenu();
         const tile = [...tiles.children].find(button => button.dataset.group === category);
         tile?.focus({preventScroll:true});
-        tile?.scrollIntoView({block:'center'});
+        tile?.scrollIntoView?.({block:'center'});
       };
       section.append(collapse);
     }
@@ -246,10 +258,11 @@ function updateCart() {
   const lines = [];
   for (const [name,n] of rows) {
     const row = document.createElement('div');row.className='cartline';
-    const text = name+' × '+n+' — '+money(prices.get(name)*n);
+    const text = displayName(name)+' × '+n+' — '+money(prices.get(name)*n);
     lines.push(text);row.append(text,controls(name));get('cartLines').append(row);
   }
   get('sum').textContent='Тағамдар сомасы — '+money(sum);
+  if (get('fulfillment').value === 'Жеткізу' && site.deliveryFee !== undefined) get('sum').textContent += ' · Жеткізу — ' + money(site.deliveryFee) + ' · Барлығы — ' + money(sum + site.deliveryFee);
   const note = get('orderNote').value.trim();
   const mode = get('fulfillment').value;
   const detail = get('fulfillmentDetail').value.trim();
@@ -290,31 +303,42 @@ const fulfillmentFields = {
 };
 function updateFulfillment() {
   const mode = get('fulfillment').value;
-  const [label,type] = fulfillmentFields[mode];
+  const [label,type] = fulfillmentFields[mode] || ["Тапсырыс уақытша қолжетімсіз","text"];
   get('fulfillmentLabel').textContent = label;
   get('fulfillmentDetail').type = type;
   get('fulfillmentDetail').value = '';
   get('deliveryNotice').hidden = mode !== 'Жеткізу';
 }
-get('fulfillment').onchange = updateFulfillment;
+get('fulfillment').onchange = () => { updateFulfillment(); updateCart(); };
+for (const option of [...get('fulfillment').options]) if (site[rules.modes[option.value]] === false) option.remove();
 updateFulfillment();
-get('checkout').onsubmit = event => {
+function validateOrder() {
   const detail = get('fulfillmentDetail');
-  if (!cart.size || !detail.value.trim()) {
-    event.preventDefault();
+  const [date,time] = rules.clock(new Date());
+  const mode = get('fulfillment').value;
+  const sum = [...cart].reduce((amount,[name,n]) => amount + prices.get(name)*n,0);
+  const lunchItems = lunchNames.filter(name => cart.has(name));
+  const [lunchStart,lunchEnd] = (site.lunchHours || '12:00-17:00').split('-');
+  const day = new Date(date + 'T00:00:00Z').getUTCDay();
+  const invalidLunch = lunchItems.some(name => lunchNames.indexOf(name) + 1 !== day || time < lunchStart || time >= lunchEnd);
+  const problem = !cart.size ? 'Себетке тағам қосыңыз.' : !mode || !rules.open(site,date,time) ? 'Тапсырыс қазір қабылданбайды.' : invalidLunch ? 'Себеттегі бизнес-ланч қазір берілмейді.' : !detail.value.trim() ? get('fulfillmentLabel').textContent + ' өрісін толтырыңыз.' : mode === 'Жеткізу' && sum < (site.deliveryMin || 0) ? 'Жеткізуге ең аз сома — ' + money(site.deliveryMin) : '';
+  if (problem) {
     const error = get('cartError');
-    error.textContent = cart.size ? get('fulfillmentLabel').textContent + ' өрісін толтырыңыз.' : 'Себетке тағам қосыңыз.';
+    error.textContent = problem;
     error.hidden = false;
     if (cart.size) detail.focus();
-    return;
+    return false;
   }
   get('cartError').hidden = true;
   updateCart();
-};
+  return true;
+}
+get('checkout').onsubmit = event => { if (!validateOrder()) event.preventDefault(); };
 get('checkout').addEventListener('input', () => { get('cartError').hidden = true; });
 updateCart();
 function selectBooking(trigger) {
-  get('room').value = trigger.dataset.booking || trigger.dataset.room;
+  const room = trigger.dataset.booking || trigger.dataset.room;
+  if ([...get('room').options].some(option => option.value === room)) get('room').value = room;
   get('eventType').value = trigger.dataset.event;
 }
 for (const link of document.querySelectorAll('[data-booking]')) {
@@ -333,11 +357,19 @@ for (const button of document.querySelectorAll('[data-room]')) {
 }
 get('booking').addEventListener('submit', event => {
   event.preventDefault();
+  const error = get('bookingError');
+  error.hidden = true;
+  if (!rules.book(site,get('date').value,get('time').value,get('room').value,Number(get('guests').value))) {
+    error.textContent = 'Бұл күнге, уақытқа немесе қонақ санына орын сұрау қолжетімсіз.';
+    error.hidden = false;
+    return;
+  }
+  get('bookingResult').hidden = true;
   const date = new Intl.DateTimeFormat('kk-KZ', { dateStyle: 'long' })
     .format(new Date(get('date').value + 'T12:00'));
   const message = [
     'Сәлеметсіз бе! Dorba-дан орын сұрағым келеді.',
-    'Орын: ' + get('room').value,
+    'Орын: ' + get('room').selectedOptions[0].textContent,
     'Аты: ' + get('bookingName').value.trim(),
     'Байланыс: ' + get('bookingPhone').value.trim(),
     'Іс-шара: ' + get('eventType').value,
@@ -348,7 +380,7 @@ get('booking').addEventListener('submit', event => {
       : 'Осы уақытқа орын бар ма?'
   ].join('\n');
   get('request').textContent = message;
-  get('send').href = 'https://wa.me/77020204040?text=' + encodeURIComponent(message);
+  get('send').href = 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(message);
   get('preview').showModal();
 });
 
@@ -357,8 +389,12 @@ lunchDays.forEach((button,index) => {
   const dishName = lunchNames[index];
   const description = lunchOverrides[index]?.description;
   if (typeof description === 'string') button.querySelector('span').textContent = description;
-  button.disabled = servings[dishName]?.available === false;
-  button.closest('li').hidden = button.disabled;
+  const heading = button.querySelector('strong');
+  if (servings[dishName]?.name) heading.textContent = displayName(dishName);
+  if (rules.sold(servings[dishName])) {
+    button.closest('li').hidden = true;
+    button.disabled = true;
+  }
   button.addEventListener('click', () => {
     for (const day of lunchDays) day.setAttribute('aria-pressed', day === button);
     const name = button.querySelector('strong').textContent;
@@ -385,3 +421,183 @@ if (todayLunch && !todayLunch.disabled) {
   todayLunch.click();
   get('lunchSelected').prepend('Бүгінгі ланч · ');
 }
+
+function showOperations() {
+  const [today, time] = rules.clock(new Date());
+  const hours = rules.hoursFor(site,today);
+  const label = rules.before(site.closedUntil) ? 'Уақытша жабық' : hours === 'closed' ? 'Бүгін жабық' :
+    (site.dates?.[today] ? 'Бүгін ' : 'Күн сайын ') + hours.replace('-','–');
+  for (const node of document.querySelectorAll('.booking-hours,.night-hours')) node.textContent = label;
+  if (site.lunchHours) document.querySelector('.lunch-meta').textContent = 'Дүйсенбі–жұма · ' + site.lunchHours.replace('-','–');
+  const lunchOpen = /^[1-5]$/.test(String(new Date(today + 'T00:00:00Z').getUTCDay())) && rules.open(site,today,time) &&
+    time >= (site.lunchHours || '12:00-17:00').split('-')[0] && time < (site.lunchHours || '12:00-17:00').split('-')[1];
+  const lunchHint = document.createElement('small');
+  lunchHint.textContent = lunchOpen ? 'Ланч уақыты басталды' : 'Ланч қазір берілмейді';
+  document.querySelector('.lunch-meta').after(lunchHint);
+  if (site.notice && (!site.noticeUntil || rules.before(site.noticeUntil))) {
+    const notice = document.createElement('p');
+    notice.className = 'admin-notice';
+    notice.textContent = site.notice;
+    document.querySelector('main').prepend(notice);
+  }
+  for (const link of document.querySelectorAll('a[href^="https://wa.me/77020204040"]')) {
+    link.href = link.href.replace('77020204040',whatsapp);
+  }
+  get('checkout').action = 'https://wa.me/' + whatsapp;
+  if (site.phone) for (const link of document.querySelectorAll('a[href^="tel:"]')) {
+    link.href = 'tel:+' + site.phone;
+    if (/\d{2}/.test(link.textContent)) link.textContent = '+' + site.phone;
+  }
+  if (site.instagram) for (const link of document.querySelectorAll('a[href*="instagram.com/"]')) link.href = site.instagram;
+  if (site.map) for (const link of document.querySelectorAll('a[href*="2gis.kz/"]')) {
+    if (link.classList.contains('night-review')) link.href = site.map.replace(/\/$/,'') + '/tab/reviews';
+    else link.href = site.map;
+  }
+  if (site.address) for (const node of document.querySelectorAll('.night-meta,.map-stub > strong + span')) node.textContent = site.address;
+  const orderHint = get('deliveryNotice');
+  const delivery = [site.deliveryZone, site.deliveryMin !== undefined && 'Ең аз сома — ' + money(site.deliveryMin),
+    site.deliveryFee !== undefined && 'Жеткізу — ' + money(site.deliveryFee), site.deliveryEta && 'Шамамен ' + site.deliveryEta + ' мин'].filter(Boolean);
+  if (delivery.length) orderHint.textContent = delivery.join(' · ');
+  const booking = get('booking');
+  const picker = get('room');
+  const cards = [...document.querySelectorAll('#rooms .room')];
+  function updateRoom(index, card) {
+    const config = site.rooms?.[index + 1] || {};
+    const name = rules.roomNames[index];
+    const option = [...picker.options].find(item => item.value === name);
+    const photo = site.photos?.['room.' + (index + 1)];
+    if (config.available === false) {
+      option?.remove();
+      if (card) card.hidden = true;
+      for (const link of document.querySelectorAll('[data-booking]')) if (link.dataset.booking === name) link.hidden = true;
+    } else if (config.name && option) {
+      option.value = name;
+      option.textContent = config.name;
+    }
+    if (!card) return;
+    if (config.name) card.querySelector('h3').textContent = config.name;
+    if (config.capacity) card.querySelector('.room-cap').textContent = config.capacity + ' адамға дейін';
+    if (config.description) card.querySelector('.room-desc').textContent = config.description;
+    if (config.terms) {
+      const terms = document.createElement('p');
+      terms.className = 'room-terms';
+      terms.textContent = config.terms;
+      card.querySelector('.room-desc').after(terms);
+    }
+    const img = card.querySelector('img');
+    if (photo) { img.src = photo; img.alt = config.name || name; }
+    if (photo === null) img.hidden = true;
+    card.querySelector('button').disabled = site.booking === false;
+  }
+  const veranda = site.rooms?.[4];
+  if (veranda?.name || veranda?.description || veranda?.terms || veranda?.capacity || site.photos?.['room.4']) {
+    const card = cards[0].cloneNode(true);
+    card.querySelector('h3').textContent = 'Жазғы веранда';
+    card.querySelector('.room-cap').textContent = 'Ашық ауада';
+    card.querySelector('.room-desc').textContent = '';
+    card.querySelector('img').hidden = true;
+    const button = card.querySelector('button');
+    button.dataset.room = rules.roomNames[3];
+    button.onclick = () => { selectBooking(button); get('reserve').scrollIntoView(); };
+    if (site.photos?.['room.4']) card.querySelector('img').hidden = false;
+    cards[0].parentElement.append(card);
+    cards.push(card);
+  }
+  rules.roomNames.forEach((name,index) => updateRoom(index,cards[index]));
+  if (site.booking === false || !picker.options.length) {
+    booking.querySelector('button').disabled = true;
+    get('bookingError').textContent = 'Бронь уақытша қабылданбайды.';
+    get('bookingError').hidden = false;
+  }
+  const gallery = document.querySelector('.interior-gallery');
+  const defaults = [...gallery.children];
+  for (let index = 0; index < 12; index++) {
+    const photo = site.photos?.['gallery.' + (index + 1)];
+    if (photo === undefined) continue;
+    if (photo === null) { if (defaults[index]) defaults[index].hidden = true; continue; }
+    const anchor = defaults[index] || document.createElement('a');
+    const img = anchor.querySelector('img') || document.createElement('img');
+    anchor.href = photo;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener';
+    anchor.classList.remove('gallery-concept');
+    img.src = photo;
+    img.alt = 'Dorba фотогалереясы · ' + (index + 1);
+    img.loading = 'lazy';
+    anchor.replaceChildren(img);
+    if (!defaults[index]) gallery.append(anchor);
+  }
+}
+
+showOperations();
+
+function connectRequestForms() {
+  const checkout = get('saveOrder');
+  const book = get('saveBooking');
+  const orderError = get('cartError');
+  const bookingResult = get('bookingResult');
+  const fingerprint = new Map();
+
+  async function submit(button, result, details) {
+    const key = JSON.stringify(details);
+    const id = fingerprint.get(key) || crypto.randomUUID();
+    fingerprint.set(key,id);
+    button.disabled = true;
+    result.hidden = true;
+    try {
+      const response = await fetch('/api/dorba-requests', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...details, id })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Өтінім сақталмады.');
+      result.textContent = 'Сұрауыңыз қабылданды. Әкімшінің растауын күтіңіз.';
+      button.hidden = true;
+      if (details.kind === 'orders') {
+        cart.clear();
+        try { localStorage.removeItem('dorba-order'); } catch {}
+        get('cartLines').replaceChildren();
+        get('sum').textContent = '';
+        get('basket').hidden = true;
+        get('checkout').hidden = true;
+        get('whatsOrder').hidden = true;
+        renderMenu();
+      }
+    } catch (error) {
+      result.textContent = error instanceof TypeError ? 'Байланыс үзілді. Қайта көріңіз немесе WhatsApp қолданыңыз.' : error.message;
+    } finally {
+      result.hidden = false;
+      button.disabled = false;
+    }
+  }
+  checkout.onclick = () => {
+    if (!validateOrder()) return;
+    submit(checkout,orderError,{
+      kind: 'orders', phone: get('orderPhone').value, lines: [...cart],
+      mode: get('fulfillment').value, detail: get('fulfillmentDetail').value, note: get('orderNote').value
+    });
+  };
+  book.onclick = () => submit(book,bookingResult,{
+    kind: 'bookings', phone: get('bookingPhone').value, name: get('bookingName').value, event: get('eventType').value,
+    room: get('room').value, guests: Number(get('guests').value), date: get('date').value, time: get('time').value
+  });
+  get('checkout').addEventListener('input', () => {
+    if (cart.size && !get('orderPhoneLabel').hidden) checkout.hidden = false;
+  });
+  fetch('/api/dorba-requests',{ cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(result => {
+    if (!result?.enabled) return;
+    get('orderPhoneLabel').hidden = false;
+    book.hidden = false;
+    checkout.hidden = false;
+    get('booking').addEventListener('input', () => { book.hidden = false; });
+    get('basket').addEventListener('click', () => {
+      if (!cart.size) return;
+      get('checkout').hidden = false;
+      get('whatsOrder').hidden = false;
+      checkout.hidden = false;
+      orderError.hidden = true;
+    });
+  }).catch(() => {});
+}
+
+connectRequestForms();

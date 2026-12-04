@@ -3,6 +3,7 @@
 const catalog = require('../telegram-catalog.json');
 const crypto = require('node:crypto');
 const editor = require('../telegram-menu-editor');
+const siteEditor = require('../telegram-site-editor');
 
 const sites = {
   dorba: { repo: 'rusteme/dorba-restaurant', label: 'Dorba' },
@@ -73,13 +74,18 @@ module.exports = async function handler(req, res) {
   if (!message || message.chat?.type !== 'private' || !message.from) {
     return res.status(200).end();
   }
+  const keyboard = { keyboard: [['/items','/categories','/settings'], ['/history','/status','/help'], ['/bookings','/orders']], resize_keyboard: true, is_persistent: true };
   const input = /^\/(\w+)(?:@\w+)?(?:\s+([\s\S]*))?$/.exec((message.text ?? message.caption ?? '').trim());
   if (!input) return res.status(200).end();
-  const [, command, args = ''] = input;
+  let [, command, args = ''] = input;
+  const confirmation = key === 'dorba' && command === 'confirm' ? /^([a-f0-9]{16})\s+\/(config|category|item|rollback|unsitephoto|add|remove|restore|move|describe|undescribe|unphoto)\s+([\s\S]+)$/.exec(args) : null;
+  if (confirmation) [, , command, args] = confirmation;
+  const editorPreview = key === 'dorba' && command === 'preview' ? /^\/(add|remove|restore|move|describe|undescribe|unphoto)\s+([\s\S]+)$/.exec(args) : null;
+  if (editorPreview) [, command, args] = editorPreview;
   const telegramApi = 'https://api.telegram.org/bot' + token;
-  const send = text => requestJson(telegramApi + '/sendMessage', {
+  const send = (text, reply_markup) => requestJson(telegramApi + '/sendMessage', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: message.chat.id, text })
+    body: JSON.stringify({ chat_id: message.chat.id, text, reply_markup })
   });
   try {
     if (command === 'id') {
@@ -87,7 +93,9 @@ module.exports = async function handler(req, res) {
       return res.status(200).end();
     }
     const owners = (process.env[namespace + '_OWNER_IDS'] || '').split(',').map(id => id.trim());
-    if (!owners.includes(String(message.from.id))) {
+    const owner = owners.includes(String(message.from.id));
+    const staff = key === 'dorba' && (process.env.DORBA_STAFF_IDS || '').split(',').map(id => id.trim()).includes(String(message.from.id));
+    if (!owner && !staff) {
       await send('Әкімші рұқсаты берілмеген. Өз ID-іңізді /id арқылы көре аласыз.');
       return res.status(200).end();
     }
@@ -107,18 +115,50 @@ module.exports = async function handler(req, res) {
         'Фото жіберіп, астына /photo Атауы деп жазыңыз',
         '/unphoto Атауы — фотосын алып тастау',
         '/remove Атауы — мәзірден алып тастау',
-        '/restore Атауы — мәзірге қайтару'
+        '/restore Атауы — мәзірге қайтару',
+        '/preview /move Атауы | Санат — мәзір өзгерісін алдын ала көру'
       );
-      await send(help.join('\n'));
+      if (key === 'dorba') help.push('/settings — сайт баптаулары', '/bookings ЖЖЖЖ-АА-КК · /orders ЖЖЖЖ-АА-КК — өтінімдер');
+      await send(help.join('\n'), key === 'dorba' ? keyboard : undefined);
+      return res.status(200).end();
+    }
+    if (key === 'dorba' && ['bookings','orders','request','requeststatus'].includes(command)) {
+      if (!process.env.BLOB_READ_WRITE_TOKEN) {
+        await send('Өтінімдердің жабық қоймасы әлі қосылмаған.');
+        return res.status(200).end();
+      }
+      const records = require('../dorba-requests');
+      const rules = require('../dorba-rules');
+      const params = args.split(/\s+/).filter(Boolean);
+      try {
+        if (command === 'requeststatus' || command === 'request') {
+          const [kind,date,id,state] = params;
+          const record = command === 'requeststatus' ? await records.setStatus(kind,date,id,state,message.from.id) : await records.getRecord(kind,date,id);
+          const details = record.kind === 'bookings' ? [record.room, record.guests + ' қонақ', record.event, record.name] :
+            [record.mode + ' · ' + record.detail, ...record.lines.map(line => line.quantity + ' × ' + line.name + ' · ' + line.price + ' ₸'), 'Барлығы: ' + record.total + ' ₸', record.note];
+          await send([records.states[record.status], record.date + ' · ' + record.time, ...details.filter(Boolean), 'Телефон: ' + record.phone].join('\n').slice(0,3900));
+        } else {
+          const [date = rules.clock(new Date())[0], cursor] = params;
+          const { records: found, next } = await records.listDay(command,date,cursor);
+          const list = found.sort((a,b) => a.time.localeCompare(b.time)).map(record =>
+            record.time + ' · ' + records.states[record.status] + ' · ' + (record.room || record.mode) + '\n/request ' + command + ' ' + date + ' ' + record.id
+          );
+          await send([date, ...(list.length ? list : ['Өтінім жоқ.']), ...(next ? ['Келесі бет: /' + command + ' ' + date + ' ' + next] : []),
+            '/requeststatus ' + command + ' ' + date + ' ID confirmed (немесе canceled, pending)'].join('\n'));
+        }
+      } catch (error) {
+        if (![400,409].includes(error.status)) throw error;
+        await send(error.message);
+      }
       return res.status(200).end();
     }
     const dorbaEdit = key === 'dorba' && editor.commands.has(command);
-    if (dorbaEdit && command === 'categories') {
-      const categories = [...new Set(catalog.dorba.map(item => item.category))].filter(name => name !== 'Бизнес-ланч');
-      await send(categories.join('\n'));
+    const siteEdit = key === 'dorba' && siteEditor.commands.has(command);
+    if (key === 'dorba' && command === 'settings') {
+      await send(siteEditor.help.join('\n'));
       return res.status(200).end();
     }
-    if (!dorbaEdit && !['items', 'set', 'preview'].includes(command)) {
+    if (!dorbaEdit && !siteEdit && !['items', 'set', 'preview'].includes(command)) {
       await send('Командаларды көру үшін /help басыңыз.');
       return res.status(200).end();
     }
@@ -130,12 +170,32 @@ module.exports = async function handler(req, res) {
     const git = (path, method = 'GET', body) => requestJson(api + path, {
       method, headers, ...(body ? { body: JSON.stringify(body) } : {})
     });
-    const head = command === 'photo' && dorbaEdit ? (await git('/git/ref/heads/main')).object.sha : 'main';
+    const head = key === 'dorba' && ['photo','sitephoto'].includes(command) ? (await git('/git/ref/heads/main')).object.sha : 'main';
     const blob = await requestJson(url + '?ref=' + head, { headers });
     const source = Buffer.from(blob.content, 'base64').toString('utf8').trim();
     if (!source.startsWith(prefix) || !source.endsWith(';')) throw new Error('Invalid settings');
     const current = JSON.parse(source.slice(prefix.length, -1));
     const entries = key === 'dorba' ? editor.entriesWithCustom(catalog[key], current) : catalog[key];
+    if (command === 'categories') {
+      const categories = [...siteEditor.categoryKeys(catalog.dorba, current)].map(name => {
+        const config = current.$site?.categories?.[name];
+        return name + (config?.name ? ' → ' + config.name : '') + (config?.available === false ? ' · жасырылған' : '');
+      });
+      await send(categories.join('\n').slice(0,3800));
+      return res.status(200).end();
+    }
+    if (command === 'history' || command === 'status') {
+      const changes = await git('/commits?sha=main&path=' + file + '&per_page=8');
+      if (command === 'history') await send(changes.map(change => change.sha.slice(0,12) + ' · ' + change.commit.committer.date.slice(0,16) + ' UTC · ' + change.commit.message.split('\n')[0]).join('\n') || 'Өзгеріс жоқ.');
+      else if (changes[0]) {
+        const latest = changes[0];
+        const live = await fetch('https://dorba-restaurant.vercel.app/' + file + '?check=' + Date.now(), { cache: 'no-store' });
+        const latestContent = Buffer.from(blob.content,'base64').toString('utf8').trim();
+        const published = live.ok && (await live.text()).trim() === latestContent;
+        await send((published ? 'Соңғы өзгеріс жария сайтта көрініп тұр.' : 'Соңғы өзгеріс GitHub-та бар. Жария сайтта әзірге расталмады.') + '\n' + latest.html_url);
+      } else await send('Өзгеріс жоқ.');
+      return res.status(200).end();
+    }
     if (command === 'items') {
       const query = args.trim().toLocaleLowerCase('kk');
       const matches = entries.filter(x => x.name.toLocaleLowerCase('kk').includes(query) || x.id.toLowerCase().includes(query));
@@ -143,8 +203,36 @@ module.exports = async function handler(req, res) {
       await send(list ? list + (matches.length > 20 ? '\nІздеу сөзін нақтылаңыз.' : '') : 'Ештеңе табылмады.');
       return res.status(200).end();
     }
+    const confirm = async summary => {
+      const digest = crypto.createHmac('sha256', secret).update(JSON.stringify([message.from.id, blob.sha, command, args])).digest('hex').slice(0,16);
+      if (confirmation && equalSecret(confirmation[1], digest)) return true;
+      await send(summary + '\nЖариялауды растау үшін төмендегі жолды бір хабарлама ретінде жіберіңіз:\n/confirm ' + digest + ' /' + command + ' ' + args);
+      return false;
+    };
     let result, summary;
-    if (dorbaEdit) {
+    if (siteEdit) {
+      try {
+        if (command === 'rollback') {
+          if (!owner || !/^[a-f0-9]{7,40}$/.test(args)) throw new Error('Бизнес иесі /history ішіндегі SHA мәнін көрсетуі керек.');
+          const changes = await git('/commits?sha=main&path=' + file + '&per_page=30');
+          const target = changes.filter(change => change.sha.startsWith(args));
+          if (target.length !== 1) throw new Error('Нұсқа табылмады. /history бөлімін қараңыз.');
+          const old = await git('/contents/' + file + '?ref=' + target[0].sha);
+          const snapshot = Buffer.from(old.content, 'base64').toString('utf8').trim();
+          if (!snapshot.startsWith(prefix) || !snapshot.endsWith(';')) throw new Error('Бұрынғы нұсқа пішімі жарамсыз.');
+          result = { settings: JSON.parse(snapshot.slice(prefix.length,-1)), summary: 'Каталог пен сайт баптауларын ' + target[0].sha.slice(0,12) + ' нұсқасына қайтару' };
+        } else if (['sitephoto','unsitephoto'].includes(command)) {
+          const photo = command === 'sitephoto' ? await editor.telegramPhoto(message, telegramApi, requestJson) : undefined;
+          result = siteEditor.photoEdit(command, args, current, photo);
+        } else result = siteEditor.edit(command, args, entries, current, owner);
+      } catch (error) {
+        if (error.status) throw error;
+        await send(error.message);
+        return res.status(200).end();
+      }
+      summary = result.summary;
+      if (command !== 'sitephoto' && !await confirm(summary)) return res.status(200).end();
+    } else if (dorbaEdit) {
       try {
         result = await editor.editDorba(command, args, catalog.dorba, current, () => editor.telegramPhoto(message, telegramApi, requestJson));
       } catch (error) {
@@ -153,6 +241,7 @@ module.exports = async function handler(req, res) {
         return res.status(200).end();
       }
       summary = result.summary;
+      if ((editorPreview || confirmation) && !await confirm('/' + command + ' ' + args)) return res.status(200).end();
     } else {
       let edit;
       try { edit = parseEdit(args, entries, key); }
@@ -165,7 +254,7 @@ module.exports = async function handler(req, res) {
       }
     }
     const content = prefix + JSON.stringify(result.settings, null, 2) + ';\n';
-    const commitMessage = 'Update catalog from ' + site.label + ' admin bot';
+    const commitMessage = key === 'dorba' ? 'Dorba admin: /' + command + ' (' + (owner ? 'owner' : 'staff') + ')' : 'Update catalog from ' + site.label + ' admin bot';
     let commitUrl;
     if (result.photo) {
       const parent = await git('/git/commits/' + head);

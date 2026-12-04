@@ -1,5 +1,6 @@
 'use strict';
 
+const { categoryKeys } = require('./telegram-site-editor');
 const { createHash } = require('node:crypto');
 
 const commands = new Set(['categories', 'add', 'remove', 'restore', 'move', 'describe', 'undescribe', 'photo', 'unphoto']);
@@ -7,7 +8,8 @@ const commands = new Set(['categories', 'add', 'remove', 'restore', 'move', 'des
 function entriesWithCustom(entries, settings) {
   return entries.concat(Object.entries(settings)
     .filter(([, item]) => item.custom === true)
-    .map(([name, item]) => ({ id: name, name, prices: item.prices, category: item.category })));
+    .map(([name, item]) => ({ id: name, name, prices: item.prices, category: item.category })))
+    .map(item => ({ ...item, name: settings[item.id]?.name || item.name }));
 }
 
 function imageExtension(bytes) {
@@ -41,12 +43,13 @@ async function telegramPhoto(message, telegramApi, requestJson) {
 
 async function editDorba(command, args, entries, settings, readPhoto) {
   const [name, value, price, ...rest] = args.split('|').map(x => x.trim());
-  const categories = [...new Set(entries.map(item => item.category))].filter(x => x && x !== 'Бизнес-ланч');
+  const categories = categoryKeys(entries, settings);
+  categories.delete('Бизнес-ланч');
   const items = entriesWithCustom(entries, settings);
-  const item = items.find(x => x.name === name);
+  const item = items.find(x => x.id === name) || items.find(x => x.name === name);
   let update, photo;
   if (command === 'add') {
-    if (!name || name.length > 90 || /[\r\n]/.test(name) || !categories.includes(value) || !/^\d{1,7}$/.test(price || '') || rest.length) {
+    if (!name || /^$/.test(name) || Object.hasOwn(Object.prototype, name) || name.length > 90 || /[\r\n]/.test(name) || !categories.has(value) || !/^\d{1,7}$/.test(price || '') || rest.length) {
       throw new Error('Пішімі: /add Атауы | Санат | Бағасы. Санаттарды /categories арқылы қараңыз.');
     }
     if (items.some(x => x.name.toLocaleLowerCase('kk') === name.toLocaleLowerCase('kk'))) {
@@ -56,7 +59,7 @@ async function editDorba(command, args, entries, settings, readPhoto) {
   } else {
     if (!item) throw new Error('Тағам табылмады. /items арқылы атауын тексеріңіз.');
     if (command === 'move') {
-      if (price !== undefined || item.lunch !== undefined || !categories.includes(value)) throw new Error('Пішімі: /move Атауы | Санат. Бизнес-ланч осы командамен жылжымайды.');
+      if (price !== undefined || item.lunch !== undefined || !categories.has(value)) throw new Error('Пішімі: /move Атауы | Санат. Бизнес-ланч осы командамен жылжымайды.');
       update = { category: value };
     } else if (command === 'describe') {
       if (!value || value.length > 500 || price !== undefined) throw new Error('Пішімі: /describe Атауы | Сипаттамасы. Ең көбі 500 таңба.');
@@ -71,8 +74,9 @@ async function editDorba(command, args, entries, settings, readPhoto) {
       else update = { available: command === 'restore' };
     }
   }
-  const current = Object.hasOwn(settings, name) ? settings[name] : {};
-  return { photo, settings: { ...settings, [name]: { ...current, ...update } }, summary: name };
+  const id = item?.id || name;
+  const current = Object.hasOwn(settings, id) ? settings[id] : {};
+  return { photo, settings: { ...settings, [id]: { ...current, ...update } }, summary: name };
 }
 
 module.exports = { commands, entriesWithCustom, telegramPhoto, editDorba };
