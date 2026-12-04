@@ -123,6 +123,8 @@ for (const [name, item] of Object.entries(servings)) {
 
 const prices = new Map(allDishes);
 const cart = new Map();
+let orderReference = '';
+let orderFingerprint = '';
 try {
   for (const [name, qty] of JSON.parse(localStorage.getItem('dorba-order') || '[]')) {
     if (prices.has(name) && Number.isInteger(qty) && qty > 0 && qty <= 99) cart.set(name, qty);
@@ -331,6 +333,12 @@ function validateOrder() {
   }
   get('cartError').hidden = true;
   updateCart();
+  const orderText = get('orderText');
+  if (orderText.value !== orderFingerprint) {
+    orderFingerprint = orderText.value;
+    orderReference = crypto.randomUUID().slice(0,13).toUpperCase();
+  }
+  orderText.value += '\nТапсырыс нөмірі: ' + orderReference;
   return true;
 }
 get('checkout').onsubmit = event => { if (!validateOrder()) event.preventDefault(); };
@@ -532,73 +540,3 @@ function showOperations() {
 
 showOperations();
 
-function connectRequestForms() {
-  const checkout = get('saveOrder');
-  const book = get('saveBooking');
-  const orderError = get('cartError');
-  const bookingResult = get('bookingResult');
-  const fingerprint = new Map();
-
-  async function submit(button, result, details) {
-    const key = JSON.stringify(details);
-    const id = fingerprint.get(key) || crypto.randomUUID();
-    fingerprint.set(key,id);
-    button.disabled = true;
-    result.hidden = true;
-    try {
-      const response = await fetch('/api/dorba-requests', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...details, id })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Өтінім сақталмады.');
-      result.textContent = 'Сұрауыңыз қабылданды. Әкімшінің растауын күтіңіз.';
-      button.hidden = true;
-      if (details.kind === 'orders') {
-        cart.clear();
-        try { localStorage.removeItem('dorba-order'); } catch {}
-        get('cartLines').replaceChildren();
-        get('sum').textContent = '';
-        get('basket').hidden = true;
-        get('checkout').hidden = true;
-        get('whatsOrder').hidden = true;
-        renderMenu();
-      }
-    } catch (error) {
-      result.textContent = error instanceof TypeError ? 'Байланыс үзілді. Қайта көріңіз немесе WhatsApp қолданыңыз.' : error.message;
-    } finally {
-      result.hidden = false;
-      button.disabled = false;
-    }
-  }
-  checkout.onclick = () => {
-    if (!validateOrder()) return;
-    submit(checkout,orderError,{
-      kind: 'orders', phone: get('orderPhone').value, lines: [...cart],
-      mode: get('fulfillment').value, detail: get('fulfillmentDetail').value, note: get('orderNote').value
-    });
-  };
-  book.onclick = () => submit(book,bookingResult,{
-    kind: 'bookings', phone: get('bookingPhone').value, name: get('bookingName').value, event: get('eventType').value,
-    room: get('room').value, guests: Number(get('guests').value), date: get('date').value, time: get('time').value
-  });
-  get('checkout').addEventListener('input', () => {
-    if (cart.size && !get('orderPhoneLabel').hidden) checkout.hidden = false;
-  });
-  fetch('/api/dorba-requests',{ cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(result => {
-    if (!result?.enabled) return;
-    get('orderPhoneLabel').hidden = false;
-    book.hidden = false;
-    checkout.hidden = false;
-    get('booking').addEventListener('input', () => { book.hidden = false; });
-    get('basket').addEventListener('click', () => {
-      if (!cart.size) return;
-      get('checkout').hidden = false;
-      get('whatsOrder').hidden = false;
-      checkout.hidden = false;
-      orderError.hidden = true;
-    });
-  }).catch(() => {});
-}
-
-connectRequestForms();
