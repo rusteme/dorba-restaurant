@@ -122,7 +122,7 @@ module.exports = async function handler(req, res) {
       await send(help.join('\n'), key === 'dorba' ? keyboard : undefined);
       return res.status(200).end();
     }
-    if (key === 'dorba' && ['bookings','orders','request','requeststatus'].includes(command)) {
+    if (key === 'dorba' && ['bookings','orders','request','requeststatus','invoice','paid'].includes(command)) {
       if (!process.env.BLOB_READ_WRITE_TOKEN) {
         await send('Өтінімдердің жабық қоймасы әлі қосылмаған.');
         return res.status(200).end();
@@ -131,12 +131,26 @@ module.exports = async function handler(req, res) {
       const rules = require('../dorba-rules');
       const params = args.split(/\s+/).filter(Boolean);
       try {
-        if (command === 'requeststatus' || command === 'request') {
+        if (command === 'invoice' || command === 'paid') {
+          const payments = require('../dorba-payments');
+          const [date,id,amount,operation,...extra] = params;
+          if (command === 'invoice' && params.length !== 2) {
+            await send('/invoice ЖЖЖЖ-АА-КК ТАПСЫРЫС_ID');
+          } else if (command === 'paid' && (!operation || extra.length)) {
+            await send('/paid ЖЖЖЖ-АА-КК ТАПСЫРЫС_ID СОМА KASPI_OPERATION_ID');
+          } else if (command === 'invoice') await send(await payments.invoice(date,id));
+          else {
+            const result = await payments.markPaid(date,id,amount,operation,message.from.id);
+            await send((result.already ? 'Төлем бұрын тіркелген.' : 'Kaspi Pay тарихынан қолмен тексерілген төлем тіркелді.') + '\n' + result.amount + ' ₸ · ' + result.reference);
+          }
+        } else if (command === 'requeststatus' || command === 'request') {
           const [kind,date,id,state] = params;
           const record = command === 'requeststatus' ? await records.setStatus(kind,date,id,state,message.from.id) : await records.getRecord(kind,date,id);
           const details = record.kind === 'bookings' ? [record.room, record.guests + ' қонақ', record.event, record.name] :
             [record.mode + ' · ' + record.detail, ...record.lines.map(line => line.quantity + ' × ' + line.name + ' · ' + line.price + ' ₸'), 'Барлығы: ' + record.total + ' ₸', record.note];
-          await send([records.states[record.status], record.date + ' · ' + record.time, ...details.filter(Boolean), 'Телефон: ' + record.phone].join('\n').slice(0,3900));
+          const payment = record.kind === 'orders' ? await require('../dorba-payments').paymentFor(record.id) : null;
+          const paymentDetails = record.kind === 'orders' ? (payment ? ['Төлем тіркелді: ' + payment.amount + ' ₸ · ' + payment.reference] : ['Төлем әлі тіркелмеген.', '/invoice ' + date + ' ' + id]) : [];
+          await send([records.states[record.status], record.date + ' · ' + record.time, ...details.filter(Boolean), 'Телефон: ' + record.phone, ...paymentDetails].join('\n').slice(0,3900));
         } else {
           const [date = rules.clock(new Date())[0], cursor] = params;
           const { records: found, next } = await records.listDay(command,date,cursor);
