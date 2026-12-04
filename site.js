@@ -1,8 +1,20 @@
 const servings = { ...publishedSettings.dishes };
 const lunchOverrides = [...(publishedSettings.lunch || [])];
+const originalCategories = Object.keys(menu);
 const lunchNames = (menu['Бизнес-ланч'] || []).map(([name]) => name);
 for (const [name, update] of Object.entries(globalThis.siteAdminOverrides || {})) {
   const price = update.prices?.[0];
+  const source = originalCategories.find(category => menu[category].some(([dish]) => dish === name));
+  const destination = update.category;
+  if (destination !== 'Бизнес-ланч' && originalCategories.includes(destination) && source !== 'Бизнес-ланч') {
+    if (source && source !== destination) {
+      const row = menu[source].find(([dish]) => dish === name);
+      menu[source] = menu[source].filter(([dish]) => dish !== name);
+      menu[destination].push(row);
+    } else if (!source && update.custom === true && Number.isInteger(price)) {
+      menu[destination].push([name, price]);
+    }
+  }
   servings[name] = { ...servings[name], ...update,
     ...(Number.isInteger(price) ? { price } : {}) };
   const day = lunchNames.indexOf(name);
@@ -89,6 +101,13 @@ const photos = new Map(Object.entries({
   "Нан": "archive/item-61.webp"
 }));
 for (const [name, file] of Object.entries({"Oreo-құлпынай милкшейкі": "archive/order-14-0.webp", "Сникерс милкшейкі": "archive/order-14-1.webp", "Рафаэлло милкшейкі": "archive/order-14-2.webp", "Шоколадты коктейль": "archive/order-14-3.webp", "Құлпынайлы коктейль": "archive/order-14-4.webp", "Бананды коктейль": "archive/order-14-5.webp", "Ламбада коктейлі": "archive/order-14-6.webp", "Попкорн коктейлі": "archive/order-14-7.webp", "Түрік шайы": "archive/order-16-0.webp", "Тартылған еттен кәуап": "archive/order-23-0.webp", "Туралған еттен кәуап": "archive/order-23-1.webp", "Люля кәуап": "archive/order-23-2.webp", "Тауық етінен кәуап": "archive/order-23-3.webp", "Тауық қанатынан кәуап": "archive/order-23-4.webp", "Тауық филесі": "archive/order-22-0.webp", "Шоқтағы көкөністер": "archive/order-22-1.webp", "Наполеон кәуап": "archive/order-22-2.webp", "Кәуап ассорти": "archive/order-22-3.webp", "Филадельфия": "archive/order-24-0.webp", "Аляска темпура": "archive/order-24-1.webp", "Канада дракон": "archive/order-24-2.webp", "Креветка темпура": "archive/order-24-3.webp", "Яссай темпура": "archive/order-24-4.webp", "Америка темпура": "archive/order-24-5.webp", "Цезарь темпура": "archive/order-24-6.webp", "Запечённый Цезарь": "archive/order-24-7.webp", "Маргарита": "archive/order-26-0.webp", "Пепперони": "archive/order-26-1.webp", "Ірімшікті балапан": "archive/order-26-2.webp", "Болоньезе пиццасы": "archive/order-26-3.webp", "Тауық пен саңырауқұлақ": "archive/order-26-4.webp", "Мясной удар": "archive/order-26-5.webp", "Ірімшікті пицца": "archive/order-25-0.webp", "Төрт мезгіл": "archive/order-25-1.webp", "Дорба пиццасы": "archive/order-25-2.webp", "Аджар хачапуриі": "archive/order-25-3.webp", "Охотничий чили": "archive/order-25-4.webp", "Ранч": "archive/order-25-5.webp", "Арқан балығы қосылған паста": "archive/order-28-0.webp", "Болоньезе пастасы": "archive/order-28-1.webp", "Альфредо": "archive/order-28-2.webp", "Асшаян қосылған лингвини": "archive/order-28-3.webp", "Сүйектегі рибай": "archive/order-27-0.webp", "Бұзау етінен тибон": "archive/order-27-1.webp", "Бұзау етінен медальон": "archive/order-27-2.webp", "Жілік май": "archive/order-27-3.webp", "Грильдегі сёмга": "archive/order-27-4.webp", "Урфа": "archive/order-31-0.webp", "Лахмаджун": "archive/order-31-1.webp", "Изгара кёфте": "archive/order-31-2.webp", "Адана кебаб": "archive/order-31-3.webp", "Сарма бейти": "archive/order-31-4.webp", "Эзогелин сорпасы": "archive/order-32-0.webp", "Мержимек сорпасы": "archive/order-32-1.webp", "Ірімшік қосылған пиде": "archive/order-32-2.webp", "Сумборо": "archive/order-34-0.webp", "Сокоро": "archive/order-34-1.webp", "Ет сай": "archive/order-34-2.webp", "Тауық сай": "archive/order-34-3.webp", "Ащы ет сай": "archive/order-34-4.webp", "Дүйсенбілік ланч": "lunch-full-0.webp", "Сейсенбілік ланч": "lunch-full-1.webp", "Сәрсенбілік ланч": "lunch-full-2.webp", "Бейсенбілік ланч": "lunch-full-3.webp", "Жұмалық ланч": "lunch-full-4.webp"})) photos.set(name, file);
+
+for (const [name, item] of Object.entries(servings)) {
+  if (item.photo === null) photos.delete(name);
+  else if (typeof item.photo === 'string' && /^assets\/menu-[a-f0-9]{32}\.(jpg|png|webp)$/.test(item.photo)) {
+    photos.set(name, item.photo);
+  }
+}
 
 const prices = new Map(allDishes);
 const cart = new Map();
@@ -189,7 +208,7 @@ function renderMenu() {
       line.append(cost,controls(name));
       copy.append(heading);
       const info = servings[name];
-      const details = [info?.portion, info?.ingredients, info?.heat].filter(Boolean).join(' · ');
+      const details = [info?.description, info?.portion, info?.ingredients, info?.heat].filter(Boolean).join(' · ');
       if (details) {
         const meta = document.createElement('small');
         meta.className = 'food-meta';
@@ -335,17 +354,24 @@ get('booking').addEventListener('submit', event => {
 
 const lunchDays = [...document.querySelectorAll('.lunch-week button')];
 lunchDays.forEach((button,index) => {
-  if (lunchOverrides[index]?.description) button.querySelector('span').textContent = lunchOverrides[index].description;
+  const dishName = lunchNames[index];
+  const description = lunchOverrides[index]?.description;
+  if (typeof description === 'string') button.querySelector('span').textContent = description;
+  button.disabled = servings[dishName]?.available === false;
+  button.closest('li').hidden = button.disabled;
   button.addEventListener('click', () => {
     for (const day of lunchDays) day.setAttribute('aria-pressed', day === button);
     const name = button.querySelector('strong').textContent;
     const dishes = button.querySelector('span').textContent;
-    get('dayPhoto').src = 'lunch-full-' + index + '.webp';
+    const dayPhoto = get('dayPhoto');
+    dayPhoto.hidden = servings[dishName]?.photo === null;
+    if (!dayPhoto.hidden) dayPhoto.src = servings[dishName]?.photo ? photos.get(dishName) : 'lunch-full-' + index + '.webp';
     get('dayPhoto').alt = name + ' күнгі бизнес-ланч';
     get('dayPhoto').width = 1080;
     get('dayPhoto').height = 810;
+    get('lunchCoverCaption').hidden = dayPhoto.hidden || Boolean(servings[dishName]?.photo);
     get('lunchCoverCaption').textContent = 'Dorba фотосы негізінде жасалған көркем нұсқа';
-    get('lunchSelected').textContent = name + ' · ' + dishes;
+    get('lunchSelected').textContent = [name, dishes].filter(Boolean).join(' · ');
     document.querySelector('.lunch-price').textContent = money(lunchOverrides[index]?.price ?? 2090);
   });
 });
@@ -355,7 +381,7 @@ const lunchWeekday = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Qyzylorda'
 }).format();
 const todayLunch = lunchDays[['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].indexOf(lunchWeekday)];
-if (todayLunch) {
+if (todayLunch && !todayLunch.disabled) {
   todayLunch.click();
   get('lunchSelected').prepend('Бүгінгі ланч · ');
 }
