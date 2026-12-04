@@ -426,8 +426,9 @@ function showOperations() {
   const [today, time] = rules.clock(new Date());
   const hours = rules.hoursFor(site,today);
   const label = rules.before(site.closedUntil) ? 'Уақытша жабық' : hours === 'closed' ? 'Бүгін жабық' :
-    (site.dates?.[today] ? 'Бүгін ' : 'Күн сайын ') + hours.replace('-','–');
-  for (const node of document.querySelectorAll('.booking-hours,.night-hours')) node.textContent = label;
+    (site.dates?.[today] || Object.keys(site.days || {}).length ? 'Бүгін ' : 'Күн сайын ') + hours.replace('-','–');
+  for (const node of document.querySelectorAll('.booking-hours,.night-hours,#headerHours')) node.textContent = label;
+  get('headerHours').hidden = false;
   if (site.lunchHours) document.querySelector('.lunch-meta').textContent = 'Дүйсенбі–жұма · ' + site.lunchHours.replace('-','–');
   const lunchOpen = /^[1-5]$/.test(String(new Date(today + 'T00:00:00Z').getUTCDay())) && rules.open(site,today,time) &&
     time >= (site.lunchHours || '12:00-17:00').split('-')[0] && time < (site.lunchHours || '12:00-17:00').split('-')[1];
@@ -450,7 +451,7 @@ function showOperations() {
   }
   if (site.instagram) for (const link of document.querySelectorAll('a[href*="instagram.com/"]')) link.href = site.instagram;
   if (site.map) for (const link of document.querySelectorAll('a[href*="2gis.kz/"]')) {
-    if (link.classList.contains('night-review')) link.href = site.map.replace(/\/$/,'') + '/tab/reviews';
+    if (link.classList.contains('night-review') && /^https:\/\/(www\.)?2gis\.kz\/.+\/firm\/\d+\/?$/.test(site.map)) link.href = site.map.replace(/\/$/,'') + '/tab/reviews';
     else link.href = site.map;
   }
   if (site.address) for (const node of document.querySelectorAll('.night-meta,.map-stub > strong + span')) node.textContent = site.address;

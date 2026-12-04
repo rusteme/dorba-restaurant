@@ -8,6 +8,7 @@ const rooms = ['Мейрамхана', 'VIP-зал / кабинка', 'Банк�
 const commands = new Set(['config','settings','category','item','sitephoto','unsitephoto', 'history','rollback','status']);
 const help = [
   '/config hours | 11:00-02:00 — жұмыс уақыты',
+  '/config day.mon | 11:00-02:00 — апта күнінің кестесі (mon, tue, wed, thu, fri, sat, sun)',
   '/config date.2026-12-31 | 12:00-20:00 — күнге бөлек кесте (closed — жабық)',
   '/config closedUntil | 2026-12-31T20:00 — уақытша жабу',
   '/config lunchHours | 12:00-17:00 — жұмыс күндеріндегі ланч уақыты',
@@ -109,16 +110,17 @@ function edit(command, args, entries, settings, owner) {
   if (parts.length !== 2) throw new Error('Пішімі: /config өріс | мән. /settings бөлімін қараңыз.');
   const room = /^room\.([1-4])\.(name|capacity|description|terms|available)$/.exec(key);
   const date = /^date\.(\d{4}-\d{2}-\d{2})$/.exec(key);
+  const day = /^day\.(mon|tue|wed|thu|fri|sat|sun)$/.exec(key);
   const photo = /^(room\.[1-4]|gallery\.(?:[1-9]|1[0-2]))$/.exec(key);
   if (['phone','whatsapp','address','map','instagram'].includes(key) && !owner) throw new Error('Байланыс деректерін бизнес иесі басқарады.');
   let next, previous, value;
-  if (room || date || photo) {
+  if (room || date || day || photo) {
     if ((date && !dateValid(date[1])) || (photo && field !== 'reset')) throw new Error('Күнді немесе фото ұяшығын тексеріңіз.');
-    const group = room ? 'rooms' : date ? 'dates' : 'photos';
-    const id = room?.[1] || date?.[1] || key;
+    const group = room ? 'rooms' : date ? 'dates' : day ? 'days' : 'photos';
+    const id = room?.[1] || date?.[1] || day?.[1] || key;
     const old = site[group]?.[id];
     previous = room ? old?.[room[2]] : old;
-    value = valueFor(room?.[2] || (date ? 'date' : 'photo'), field);
+    value = valueFor(room?.[2] || (date || day ? 'date' : 'photo'), field);
     next = { ...site, [group]: assign(site[group], id, room ? assign(old, room[2], value) : value) };
   } else {
     if (![...modes,'booking','hours','lunchHours','closedUntil','notice','noticeUntil','phone','whatsapp','address','map','instagram','deliveryZone','deliveryFee','deliveryMin','deliveryEta'].includes(key)) throw new Error('Белгісіз өріс. /settings бөлімін қараңыз.');

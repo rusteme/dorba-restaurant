@@ -9,10 +9,10 @@
   const clock = now => local.format(now).split(' ');
   const before = (until, now = Date.now()) => Boolean(until) && now < Date.parse(until);
   const previous = date => new Date(Date.parse(date + 'T00:00:00Z') - 86400000).toISOString().slice(0,10);
-  const hoursFor = (site, date) => site.dates?.[date] || site.hours || baseHours;
-  function open(site, date, time, now = Date.now()) {
+  const weekdays = ['sun','mon','tue','wed','thu','fri','sat'];
+  const hoursFor = (site, date) => site.dates?.[date] || site.days?.[weekdays[new Date(date + 'T00:00:00Z').getUTCDay()]] || site.hours || baseHours;
+  function open(site, date, time) {
     if (before(site.closedUntil, Date.parse(date + 'T' + time + ':00+05:00'))) return false;
-    if (date === clock(now)[0] && site.dates?.[date] === 'closed') return false;
     const today = hoursFor(site,date);
     if (today === 'closed') return false;
     const [start,end] = today.split('-');
@@ -29,7 +29,7 @@
     const details = site.rooms?.[index + 1];
     return index !== -1 && site.booking !== false && details?.available !== false &&
       guests <= (details?.capacity ?? (index === 2 ? 150 : Infinity)) &&
-      Date.parse(date + 'T' + time + ':00+05:00') > now && open(site,date,time,now);
+      Date.parse(date + 'T' + time + ':00+05:00') > now && open(site,date,time);
   };
   const sold = (item, now) => item?.available === false || before(item?.soldUntil, now);
   const api = { modes, roomNames, clock, hoursFor, open, book, sold, before };
