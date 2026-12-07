@@ -338,10 +338,21 @@ body,h1,h2,h3,#menu .dish-copy h3,.room h3{font-family:Dorba Sans,Arial,sans-ser
   .hero-photo { width: 100%; height: clamp(160px,52vw,280px); border-radius: 22px; object-position: center 58%; }
 }
 </style>
-<style>.site-language{display:inline-flex;align-items:center;flex:none;gap:2px}.site-language a{padding:7px 5px;font:700 13px/1.4 Arial;color:inherit;text-decoration:none}.site-language [aria-current]{text-decoration:underline;text-underline-offset:4px}</style></head>
+<style>
+.site-language{display:inline-flex;align-items:center;flex:none;padding:2px;border:1px solid #a99163;border-radius:15px;background:#153d4e;color:#fff}
+header .site-language a{display:grid;place-items:center;min-height:37px;padding:0 11px;border:1px solid transparent;border-radius:11px;color:inherit;text-decoration:none;white-space:nowrap;font:700 13px/1.25 Arial,sans-serif}
+header .site-language [aria-current]{border-color:#fff3d4;background:#f3d397;color:#123a4b;box-shadow:0 0 0 1px #0f2734}
+header .site-language a:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+header .site-language [aria-current]:focus-visible{outline-color:#123a4b}
+@media(max-width:420px){
+  header:has(.site-language){gap:8px}
+  header:has(.site-language)>.btn{padding-inline:10px;font-size:13px}
+  header .site-language a{padding-inline:8px}
+}
+</style></head>
 <body>
 <a class="skip" href="#menu">Мәзірге өту</a>
-<header><a href="#" class="logo" aria-label="Dorba басты беті"><img src="dorba-logo.png" width="64" height="64" alt="Dorba"></a><nav aria-label="Бөлімдер"><a href="#menu">Мәзір</a><a href="#lunch">Бизнес-ланч</a><a href="#rooms">Орындар</a><a href="#gallery">Фотолар</a><a href="#contacts">Байланыс</a></nav><span id="headerHours" class="header-hours" aria-label="Бүгінгі жұмыс уақыты" hidden></span><a class="btn" href="#menu">Тапсырыс беру</a><span class="site-language" aria-label="Қазақша / Русский"><a lang="kk" href="?lang=kk">ҚАЗ</a><a lang="ru" href="?lang=ru">РУС</a></span></header>
+<header><a href="#" class="logo" aria-label="Dorba басты беті"><img src="dorba-logo.png" width="64" height="64" alt="Dorba"></a><nav aria-label="Бөлімдер"><a href="#menu">Мәзір</a><a href="#lunch">Бизнес-ланч</a><a href="#rooms">Орындар</a><a href="#gallery">Фотолар</a><a href="#contacts">Байланыс</a></nav><span id="headerHours" class="header-hours" aria-label="Бүгінгі жұмыс уақыты" hidden></span><a class="btn" href="#menu">Тапсырыс беру</a><span class="site-language" aria-label="Қазақша / Русский"><a lang="kk" href="?lang=kk">Қазақша</a><a lang="ru" href="?lang=ru">Русский</a></span></header>
 <main>
 <section class="hero"><div><small>ТҮРКІСТАН · ОТБАСЫЛЫҚ МЕЙРАМХАНА</small><h1>Дастарқанға<br><em>төрлетіңіз.</em></h1><p>Бесбармақ, мерекелік палау және жақындарыңызбен бірге өткізетін кеш.</p><div class="buttons"><a class="btn light" href="#menu">Мәзірді ашу</a><a class="btn outline" href="#reserve">Үстел брондау</a></div></div><img class="hero-photo" src="interior.webp" alt="Dorba мейрамханасының интерьері"></section>
 <section class="section" id="gallery"><h2>Dorba фотогалереясы</h2><div class="interior-gallery"><a class="gallery-concept" href="gallery-dorba-sign.webp" target="_blank" rel="noopener"><img src="gallery-dorba-sign.webp" loading="lazy" alt="Артқы қабырғасында Dorba эмблемасы бар интерьердің дизайн нұсқасы"><span>Дизайн нұсқасы</span></a><a href="gallery-11.webp" target="_blank" rel="noopener"><img src="gallery-11.webp" loading="lazy" alt="Dorba интерьерінің көрінісі"></a><a href="gallery-dorba-interior.webp" target="_blank" rel="noopener"><img src="gallery-dorba-interior.webp" loading="lazy" alt="Dorba интерьеріндегі ағаш арба мен ұлттық өрнектер"></a></div></section><section class="section" id="menu"><h2 tabindex="-1" id="menuTitle">Мәзір</h2>
